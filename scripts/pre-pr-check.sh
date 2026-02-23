@@ -85,7 +85,7 @@ if [ -n "$review" ]; then
     [ -z "$bv" ] && continue
     if echo "$verdict" | grep -qi "$bv"; then
       rel_path="${latest_review#$git_root/}"
-      block "⛔ CODE REVIEW: ${verdict}\n\nReview: ${rel_path}\n\nAddress required fixes before creating PR."
+      block "⛔ CODE REVIEW: ${verdict}\n\nReview: ${rel_path}\n\nTo fix:\n1. Read the review file above for specific issues\n2. Fix each item the reviewer flagged\n3. Re-run: Task tool → subagent_type: code-reviewer-jiro\n4. Retry gh pr create after a passing review"
     fi
   done <<< "$block_verdicts"
 fi
@@ -96,7 +96,7 @@ test_cmd=$(echo "$config" | jq -r '.tests.command // empty')
 
 if [ -n "$test_cmd" ]; then
   if ! (cd "$git_root" && eval "$test_cmd" > /dev/null 2>&1); then
-    block "⛔ TESTS FAILED\n\nCommand: ${test_cmd}\n\nFix failing tests before creating PR."
+    block "⛔ TESTS FAILED\n\nCommand: ${test_cmd}\n\nTo fix:\n1. Run the command manually to see failures: ${test_cmd}\n2. Fix failing tests or the code they test\n3. Verify all pass before retrying gh pr create"
   fi
 fi
 
@@ -106,7 +106,7 @@ lint_cmd=$(echo "$config" | jq -r '.lint.command // empty')
 
 if [ -n "$lint_cmd" ]; then
   if ! (cd "$git_root" && eval "$lint_cmd" > /dev/null 2>&1); then
-    block "⛔ LINT FAILED\n\nCommand: ${lint_cmd}\n\nFix lint issues before creating PR."
+    block "⛔ LINT FAILED\n\nCommand: ${lint_cmd}\n\nTo fix:\n1. Try auto-fix: ${lint_cmd} --fix (if supported)\n2. Or run manually to see issues: ${lint_cmd}\n3. Fix remaining issues and retry gh pr create"
   fi
 fi
 
@@ -121,7 +121,7 @@ if [ "$custom_count" -gt 0 ]; then
     [ -z "$cmd" ] && continue
 
     if ! (cd "$git_root" && eval "$cmd" > /dev/null 2>&1); then
-      block "⛔ ${name} FAILED\n\nCommand: ${cmd}\n\nFix before creating PR."
+      block "⛔ ${name} FAILED\n\nCommand: ${cmd}\n\nTo fix:\n1. Run the command manually to see output: ${cmd}\n2. Address the issues it reports\n3. Retry gh pr create after it passes"
     fi
   done
 fi

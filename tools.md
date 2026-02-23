@@ -53,6 +53,8 @@ Complete catalog of available tools, CLIs, skills, hooks, and agents.
 | `subagent` | Persistent tmux sessions |
 | `wrap` | Session end reflection |
 | `tools-inventory` | This catalog |
+| `cleanup` | Codebase garbage collection (stale TODOs, orphans, broken refs) |
+| `architecture` | Boundary discovery and enforcement |
 
 ### Code Quality
 | Skill | Purpose |
@@ -131,6 +133,7 @@ Complete catalog of available tools, CLIs, skills, hooks, and agents.
 | `post-edit-warnings.sh` | Edit\|Write | Warn on risky edits |
 | `lint-markdown.sh` | Edit\|Write | Lint markdown files |
 | `post-edit-verify.sh` | Edit\|Write | Verify edits |
+| `architecture-check.sh` | Edit\|Write | Warn on architecture boundary violations |
 | `post-pr-await-greptile.sh` | Bash(gh pr create) | Start Greptile monitoring |
 
 ### Stop

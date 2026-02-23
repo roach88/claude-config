@@ -1,5 +1,9 @@
 # Working with Q — Coding Agent Protocol
 
+**Navigation map:** See `AGENTS.md` for the repo table of contents — layers, scripts, skills, agents, and where everything lives. This file governs behavior; that file governs orientation.
+
+---
+
 ## RULE 0 (Non-Negotiable)
 
 **When anything fails → STOP → Words to Q → Wait for confirmation**

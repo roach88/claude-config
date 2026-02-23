@@ -7,7 +7,7 @@ CLAUDE_DIR="$HOME/.claude"
 mkdir -p "$CLAUDE_DIR"
 
 # Symlink individual config items (won't clobber machine-local state)
-items=(CLAUDE.md rules scripts agents skills growth-journal.md)
+items=(CLAUDE.md AGENTS.md rules scripts agents skills growth-journal.md)
 
 for item in "${items[@]}"; do
   src="$REPO_DIR/$item"

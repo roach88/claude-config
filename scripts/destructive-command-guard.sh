@@ -37,32 +37,32 @@ fi
 
 # git force operations
 if echo "$cmd" | grep -qE "git\s+(push\s+.*(-f|--force)|reset\s+--hard|clean\s+-(f|fd|fdx))"; then
-  block "⛔ Destructive git operation blocked: $cmd\n\nThis can permanently destroy work. Ask Q for explicit permission."
+  block "⛔ Destructive git operation blocked: $cmd\n\nAlternatives:\n• Safe force push: git push --force-with-lease (won't overwrite others' work)\n• Undo last commit (keep changes): git reset --soft HEAD~1\n• Stash instead of clean: git stash\n• Recover lost commits: git reflog\n\nAsk Q for explicit permission if you need the original command."
 fi
 
 # git rebase (can rewrite history)
 if echo "$cmd" | grep -qE "git\s+rebase\s+" && ! echo "$cmd" | grep -qE "git\s+rebase\s+--abort"; then
-  block "⛔ Git rebase blocked: $cmd\n\nRebasing rewrites commit history. Ask Q for explicit permission."
+  block "⛔ Git rebase blocked: $cmd\n\nAlternatives:\n• Merge instead: git merge <branch> (preserves history)\n• Abort a rebase in progress: git rebase --abort (this IS allowed)\n• Squash on merge: git merge --squash <branch>\n\nAsk Q for explicit permission if rebase is intentional."
 fi
 
 # Database destruction
 if echo "$cmd" | grep -qiE "(DROP\s+(TABLE|DATABASE|SCHEMA|INDEX)|TRUNCATE\s+TABLE|DELETE\s+FROM\s+\S+\s*$|DELETE\s+FROM\s+\S+\s*;)"; then
-  block "⛔ Destructive database operation blocked: $cmd\n\nThis can permanently delete data. Ask Q for explicit permission."
+  block "⛔ Destructive database operation blocked: $cmd\n\nAlternatives:\n• Add a WHERE clause: DELETE FROM table WHERE condition\n• Wrap in a transaction: BEGIN; ... ROLLBACK; (test first)\n• Use a migration framework instead of raw SQL\n• Back up first: pg_dump / mysqldump\n\nAsk Q for explicit permission if bulk deletion is intentional."
 fi
 
 # Privilege escalation
 if echo "$cmd" | grep -qE "^sudo\s+"; then
-  block "⛔ sudo blocked: $cmd\n\nPrivilege escalation requires Q's explicit permission."
+  block "⛔ sudo blocked: $cmd\n\nAlternatives:\n• Install via brew (no sudo needed): brew install <package>\n• Use user-local installs: pip install --user, npm install (no -g)\n• Ask Q to run the command directly in their terminal\n\nQ must explicitly approve any sudo usage."
 fi
 
 # Dangerous permissions
 if echo "$cmd" | grep -qE "chmod\s+(-R\s+)?777"; then
-  block "⛔ chmod 777 blocked: $cmd\n\nWorld-writable permissions are a security risk. Use more restrictive permissions."
+  block "⛔ chmod 777 blocked: $cmd\n\nUse specific permissions instead:\n• chmod 755 — owner rwx, others rx (directories, scripts)\n• chmod 644 — owner rw, others r (regular files)\n• chmod 700 — owner only (private dirs like ~/.ssh)\n• chmod 600 — owner only (private files like keys)"
 fi
 
 # Pipe to shell (blind code execution)
 if echo "$cmd" | grep -qE "curl\s.*\|\s*(ba)?sh|wget\s.*\|\s*(ba)?sh"; then
-  block "⛔ Pipe-to-shell blocked: $cmd\n\nBlind code execution. Download first, inspect, then run. Ask Q for permission."
+  block "⛔ Pipe-to-shell blocked: $cmd\n\nSafe alternative — download, inspect, then run:\n1. curl -fsSL <url> -o install.sh\n2. cat install.sh  # review the script\n3. bash install.sh  # run after inspection\n\nAsk Q for permission after they've reviewed the script."
 fi
 
 exit 0
