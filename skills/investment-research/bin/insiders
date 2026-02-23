@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Recent insider transactions. Usage: insiders [TICKER1] [TICKER2]"""
+import sys
+import yfinance as yf
+import pandas as pd
+
+def format_value(val):
+    """Format large numbers."""
+    if val is None or pd.isna(val):
+        return "N/A"
+    if abs(val) >= 1e9:
+        return f"${val/1e9:.1f}B"
+    if abs(val) >= 1e6:
+        return f"${val/1e6:.1f}M"
+    if abs(val) >= 1e3:
+        return f"${val/1e3:.0f}K"
+    return f"${val:,.0f}"
+
+def get_insider_data(sym):
+    """Get insider transactions for a symbol."""
+    try:
+        t = yf.Ticker(sym)
+        info = t.info
+
+        # Get insider transactions
+        try:
+            insiders = t.insider_transactions
+            if insiders is not None and len(insiders) > 0:
+                # Analyze buy/sell pattern
+                buys = 0
+                sells = 0
+                buy_value = 0
+                sell_value = 0
+
+                recent = []
+                for _, row in insiders.head(10).iterrows():
+                    transaction = row.get('Text', '')
+                    shares = row.get('Shares', 0)
+                    value = row.get('Value', 0)
+
+                    if 'Sale' in transaction or 'Sold' in str(transaction):
+                        sells += 1
+                        sell_value += value if pd.notna(value) else 0
+                    elif 'Purchase' in transaction or 'Buy' in str(transaction) or 'Acquisition' in str(transaction):
+                        buys += 1
+                        buy_value += value if pd.notna(value) else 0
+
+                    recent.append({
+                        'date': row.get('Start Date'),
+                        'insider': row.get('Insider', 'Unknown'),
+                        'transaction': transaction,
+                        'shares': shares,
+                        'value': value,
+                    })
+
+                return {
+                    'name': info.get('shortName', sym),
+                    'price': t.fast_info.last_price,
+                    'buys': buys,
+                    'sells': sells,
+                    'buy_value': buy_value,
+                    'sell_value': sell_value,
+                    'recent': recent,
+                }, None
+            else:
+                return {
+                    'name': info.get('shortName', sym),
+                    'price': t.fast_info.last_price,
+                    'buys': 0,
+                    'sells': 0,
+                    'buy_value': 0,
+                    'sell_value': 0,
+                    'recent': [],
+                }, None
+        except Exception:
+            return {
+                'name': info.get('shortName', sym),
+                'price': t.fast_info.last_price,
+                'buys': 0,
+                'sells': 0,
+                'buy_value': 0,
+                'sell_value': 0,
+                'recent': [],
+            }, None
+
+    except Exception as e:
+        return None, str(e)
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: insiders SYMBOL [SYMBOL ...]")
+        print("Show recent insider buy/sell transactions")
+        print("\nInsider buying = bullish signal (skin in the game)")
+        print("Insider selling = neutral to bearish (may be diversification)")
+        sys.exit(1)
+
+    symbols = [s.upper() for s in sys.argv[1:]]
+    reset = "\033[0m"
+    cyan = "\033[36m"
+    yellow = "\033[33m"
+    green = "\033[32m"
+    red = "\033[31m"
+
+    print(f"\n{'='*70}")
+    print(f"👔 INSIDER TRANSACTIONS")
+    print(f"{'='*70}")
+
+    for sym in symbols:
+        data, error = get_insider_data(sym)
+
+        if error:
+            print(f"\n{sym}: Error - {error}")
+            continue
+
+        print(f"\n{cyan}{sym}{reset} - {data['name']} @ ${data['price']:.2f}")
+
+        if not data['recent']:
+            print(f"  {yellow}No recent insider transactions found{reset}")
+            continue
+
+        # Summary
+        total = data['buys'] + data['sells']
+        if total > 0:
+            buy_pct = data['buys'] / total * 100
+
+            if buy_pct > 60:
+                sentiment = f"{green}NET BUYING{reset}"
+            elif buy_pct < 40:
+                sentiment = f"{red}NET SELLING{reset}"
+            else:
+                sentiment = f"{yellow}MIXED{reset}"
+
+            print(f"\n  Recent Activity (last 10 transactions):")
+            print(f"    Buys:  {data['buys']} ({format_value(data['buy_value'])})")
+            print(f"    Sells: {data['sells']} ({format_value(data['sell_value'])})")
+            print(f"    Signal: {sentiment}")
+
+        # Recent transactions
+        print(f"\n  Recent Transactions:")
+        for txn in data['recent'][:5]:
+            date_str = str(txn['date'])[:10] if txn['date'] else 'Unknown'
+            insider = txn['insider'][:25] if txn['insider'] else 'Unknown'
+            trans_type = txn['transaction'][:30] if txn['transaction'] else ''
+
+            # Color code
+            if 'Sale' in trans_type or 'Sold' in str(trans_type):
+                color = red
+                symbol = "↓"
+            elif 'Purchase' in trans_type or 'Buy' in str(trans_type) or 'Acquisition' in str(trans_type):
+                color = green
+                symbol = "↑"
+            else:
+                color = reset
+                symbol = "•"
+
+            value_str = format_value(txn['value']) if txn['value'] and not pd.isna(txn['value']) else ""
+            print(f"    {date_str} {color}{symbol}{reset} {insider:<25} {value_str}")
+
+    print(f"\n{'='*70}")
+    print("Note: Insider buying is a stronger signal than selling.")
+    print("Executives sell for many reasons (diversification, taxes, liquidity)")
+    print("but buy primarily when they believe stock is undervalued.")
+    print(f"{'='*70}\n")
+
+if __name__ == "__main__":
+    main()

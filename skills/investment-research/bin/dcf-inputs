@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Extract DCF model inputs for a stock. Usage: dcf-inputs TICKER"""
+import sys
+import yfinance as yf
+
+def fmt(val, prefix="", suffix="", decimals=2):
+    if val is None:
+        return "N/A"
+    if isinstance(val, (int, float)):
+        if abs(val) >= 1e12:
+            return f"{prefix}{val/1e12:.{decimals}f}T{suffix}"
+        if abs(val) >= 1e9:
+            return f"{prefix}{val/1e9:.{decimals}f}B{suffix}"
+        if abs(val) >= 1e6:
+            return f"{prefix}{val/1e6:.{decimals}f}M{suffix}"
+        return f"{prefix}{val:,.{decimals}f}{suffix}"
+    return str(val)
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: dcf-inputs TICKER")
+        print("Extract key inputs for DCF valuation model")
+        sys.exit(1)
+
+    sym = sys.argv[1].upper()
+    t = yf.Ticker(sym)
+
+    try:
+        info = t.info
+        fast = t.fast_info
+    except Exception as e:
+        print(f"Error fetching {sym}: {e}")
+        sys.exit(1)
+
+    name = info.get('shortName', info.get('longName', sym))
+
+    # Core financials
+    market_cap = info.get('marketCap')
+    total_debt = info.get('totalDebt', 0) or 0
+    cash = info.get('totalCash', 0) or 0
+    ev = market_cap + total_debt - cash if market_cap else None
+
+    # FCF and margins
+    fcf = info.get('freeCashflow')
+    revenue = info.get('totalRevenue')
+    operating_cf = info.get('operatingCashflow')
+    capex = abs(info.get('capitalExpenditures', 0) or 0)
+
+    # Growth rates
+    rev_growth = info.get('revenueGrowth')
+    earnings_growth = info.get('earningsGrowth')
+
+    # Margins
+    gross_margin = info.get('grossMargins')
+    operating_margin = info.get('operatingMargins')
+    profit_margin = info.get('profitMargins')
+    fcf_margin = (fcf / revenue * 100) if fcf and revenue else None
+
+    # Valuation
+    pe = info.get('trailingPE')
+    fwd_pe = info.get('forwardPE')
+    price = fast.last_price
+    shares = info.get('sharesOutstanding')
+
+    # Price context
+    high_52w = fast.year_high
+    low_52w = fast.year_low
+    off_high = ((price - high_52w) / high_52w) * 100 if high_52w else None
+
+    print(f"\n{'='*60}")
+    print(f"DCF INPUTS: {name} ({sym})")
+    print(f"{'='*60}")
+
+    print(f"\n📊 ENTERPRISE VALUE CALCULATION")
+    print(f"  Market Cap:        {fmt(market_cap, '$')}")
+    print(f"  + Total Debt:      {fmt(total_debt, '$')}")
+    print(f"  - Cash:            {fmt(cash, '$')}")
+    print(f"  = Enterprise Value:{fmt(ev, '$')}")
+
+    print(f"\n💰 FREE CASH FLOW")
+    print(f"  Operating CF:      {fmt(operating_cf, '$')}")
+    print(f"  - CapEx:           {fmt(capex, '$')}")
+    print(f"  = FCF (LTM):       {fmt(fcf, '$')}")
+    print(f"  FCF Margin:        {fmt(fcf_margin, suffix='%') if fcf_margin else 'N/A'}")
+    print(f"  EV/FCF:            {fmt(ev/fcf, suffix='x', decimals=1) if ev and fcf else 'N/A'}")
+
+    print(f"\n📈 GROWTH RATES")
+    print(f"  Revenue Growth:    {fmt(rev_growth*100 if rev_growth else None, suffix='%')}")
+    print(f"  Earnings Growth:   {fmt(earnings_growth*100 if earnings_growth else None, suffix='%')}")
+
+    print(f"\n📉 MARGINS (for operating leverage)")
+    print(f"  Gross Margin:      {fmt(gross_margin*100 if gross_margin else None, suffix='%')}")
+    print(f"  Operating Margin:  {fmt(operating_margin*100 if operating_margin else None, suffix='%')}")
+    print(f"  Profit Margin:     {fmt(profit_margin*100 if profit_margin else None, suffix='%')}")
+    print(f"  FCF Margin:        {fmt(fcf_margin, suffix='%') if fcf_margin else 'N/A'}")
+
+    print(f"\n📏 VALUATION CONTEXT")
+    print(f"  Current Price:     ${price:.2f}")
+    print(f"  52W High:          ${high_52w:.2f}")
+    print(f"  52W Low:           ${low_52w:.2f}")
+    print(f"  Off 52W High:      {fmt(off_high, suffix='%')}")
+    print(f"  P/E (TTM):         {fmt(pe, decimals=1) if pe else 'N/A'}")
+    print(f"  P/E (Fwd):         {fmt(fwd_pe, decimals=1) if fwd_pe else 'N/A'}")
+
+    # Rule of 40
+    if rev_growth and fcf_margin:
+        rule_of_40 = (rev_growth * 100) + fcf_margin
+        print(f"\n📐 RULE OF 40")
+        print(f"  Growth + FCF Margin = {rule_of_40:.1f}")
+        assessment = "Elite (>55)" if rule_of_40 > 55 else "Good (40-55)" if rule_of_40 >= 40 else "Below 40"
+        print(f"  Assessment: {assessment}")
+
+    print(f"\n{'='*60}\n")
+
+if __name__ == "__main__":
+    main()

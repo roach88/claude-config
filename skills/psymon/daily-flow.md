@@ -10,7 +10,7 @@
 
 ### Protocol Steps
 
-**Prerequisites:** Load calendar-helper skill to enable auto-fetching of calendar events.
+**Prerequisites:** None. Calendar info is gathered manually from Q.
 
 1. **Check yesterday's state**
    - Read `today.md` from previous day
@@ -26,8 +26,7 @@
    - This becomes primary focus—everything else is secondary
 
 4. **Context gathering**
-   - **Auto-fetch calendar** (use calendar-helper skill)
-     - Load today's events via Zapier MCP
+   - **Calendar** — ask Q: "What's on your calendar today?"
      - Identify meetings, focus blocks, conflicts
      - Calculate total meeting time and density
      - Find free windows for deep work (≥60 min)

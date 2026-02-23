@@ -57,6 +57,26 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/mgrep-watch-start.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/config-sync-check.sh",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -66,6 +86,16 @@
           {
             "type": "command",
             "command": "bash /Users/tyler/.claude/scripts/destructive-command-guard.sh",
+            "timeout": 2
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/env-protection.sh",
             "timeout": 2
           }
         ]
@@ -99,8 +129,29 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "WebSearch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/mgrep-enforce.sh",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash(git commit)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/committer-suggest.sh",
+            "timeout": 2
+          }
+        ]
       }
     ],
+    "UserPromptSubmit": [],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
@@ -151,6 +202,11 @@
             "type": "command",
             "command": "bash /Users/tyler/.claude/scripts/enforce-claude-md.sh",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/compound-reminder.sh",
+            "timeout": 5
           }
         ]
       }
@@ -163,6 +219,26 @@
             "type": "command",
             "command": "bash /Users/tyler/.claude/scripts/session-end-eval.sh",
             "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/mgrep-watch-stop.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/tmux-cleanup-warning.sh",
+            "timeout": 5
           }
         ]
       }
@@ -180,7 +256,7 @@
     "context7@claude-plugins-official": false,
     "feature-dev@claude-plugins-official": false,
     "commit-commands@claude-plugins-official": false,
-    "hookify@claude-plugins-official": true,
+    "hookify@claude-plugins-official": false,
     "learning-output-style@claude-plugins-official": true,
     "vercel@claude-plugins-official": true,
     "playwright@claude-plugins-official": false,
@@ -190,8 +266,10 @@
     "greptile@claude-plugins-official": true,
     "linear-cli@linear-cli": true,
     "mgrep@Mixedbread-Grep": false,
-    "compound-engineering@roach88-marketplace": true
+    "compound-engineering@roach88-marketplace": true,
+    "rust-analyzer-lsp@claude-plugins-official": true
   },
   "alwaysThinkingEnabled": true,
-  "autoUpdatesChannel": "latest"
+  "autoUpdatesChannel": "latest",
+  "skipDangerousModePermissionPrompt": true
 }

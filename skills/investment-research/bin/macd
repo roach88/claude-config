@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""MACD crossover tracker for entry timing. Usage: macd [TICKER1] [TICKER2] [TICKER3]"""
+import sys
+import yfinance as yf
+import pandas as pd
+
+def calculate_macd(df, fast=12, slow=26, signal=9):
+    """Calculate MACD, Signal line, and histogram."""
+    ema_fast = df['Close'].ewm(span=fast, adjust=False).mean()
+    ema_slow = df['Close'].ewm(span=slow, adjust=False).mean()
+    macd = ema_fast - ema_slow
+    signal_line = macd.ewm(span=signal, adjust=False).mean()
+    histogram = macd - signal_line
+    return macd, signal_line, histogram
+
+def find_crossovers(macd, signal, lookback=10):
+    """Find recent crossovers in the last N days."""
+    crossovers = []
+    for i in range(-lookback, 0):
+        if i == -lookback:
+            continue
+        prev_diff = macd.iloc[i-1] - signal.iloc[i-1]
+        curr_diff = macd.iloc[i] - signal.iloc[i]
+
+        if prev_diff <= 0 and curr_diff > 0:
+            crossovers.append((macd.index[i].strftime('%Y-%m-%d'), 'BULLISH', i))
+        elif prev_diff >= 0 and curr_diff < 0:
+            crossovers.append((macd.index[i].strftime('%Y-%m-%d'), 'BEARISH', i))
+
+    return crossovers
+
+def analyze_symbol(sym):
+    """Analyze MACD for a single symbol."""
+    try:
+        t = yf.Ticker(sym)
+        df = t.history(period="6mo")
+
+        if len(df) < 35:
+            return None, "Insufficient data"
+
+        macd, signal, histogram = calculate_macd(df)
+
+        # Current values
+        current_macd = macd.iloc[-1]
+        current_signal = signal.iloc[-1]
+        current_hist = histogram.iloc[-1]
+        prev_hist = histogram.iloc[-2]
+
+        # Trend
+        if current_macd > current_signal:
+            trend = "BULLISH"
+            trend_color = "\033[32m"  # Green
+        else:
+            trend = "BEARISH"
+            trend_color = "\033[31m"  # Red
+
+        # Momentum (histogram direction)
+        if current_hist > prev_hist:
+            momentum = "▲ Strengthening"
+            mom_color = "\033[32m"
+        else:
+            momentum = "▼ Weakening"
+            mom_color = "\033[31m"
+
+        # Recent crossovers
+        crossovers = find_crossovers(macd, signal, lookback=20)
+
+        # Distance from signal (how close to crossover)
+        distance = ((current_macd - current_signal) / abs(current_signal)) * 100 if current_signal != 0 else 0
+
+        return {
+            'macd': current_macd,
+            'signal': current_signal,
+            'histogram': current_hist,
+            'trend': trend,
+            'trend_color': trend_color,
+            'momentum': momentum,
+            'mom_color': mom_color,
+            'crossovers': crossovers,
+            'distance': distance,
+            'price': df['Close'].iloc[-1]
+        }, None
+
+    except Exception as e:
+        return None, str(e)
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: macd SYMBOL [SYMBOL ...]")
+        print("Track MACD crossovers for entry timing signals")
+        print("\nExamples:")
+        print("  macd [TICKER1] [TICKER2] [TICKER3]  # Check multiple stocks")
+        print("  macd [TICKER]                       # Single stock detail")
+        sys.exit(1)
+
+    symbols = [s.upper() for s in sys.argv[1:]]
+    reset = "\033[0m"
+    yellow = "\033[33m"
+    green = "\033[32m"
+    red = "\033[31m"
+    cyan = "\033[36m"
+
+    print(f"\n{'='*70}")
+    print(f"📊 MACD CROSSOVER ANALYSIS")
+    print(f"{'='*70}")
+
+    for sym in symbols:
+        data, error = analyze_symbol(sym)
+
+        if error:
+            print(f"\n{sym}: Error - {error}")
+            continue
+
+        print(f"\n{cyan}{sym}{reset} @ ${data['price']:.2f}")
+        print(f"  MACD:     {data['macd']:>8.3f}")
+        print(f"  Signal:   {data['signal']:>8.3f}")
+        print(f"  Histogram:{data['histogram']:>8.3f}")
+        print(f"  Trend:    {data['trend_color']}{data['trend']}{reset}")
+        print(f"  Momentum: {data['mom_color']}{data['momentum']}{reset}")
+
+        # Distance from crossover
+        if abs(data['distance']) < 5:
+            print(f"  {yellow}⚠ Near crossover ({data['distance']:+.1f}% from signal){reset}")
+
+        # Recent crossovers
+        if data['crossovers']:
+            print(f"  Recent crossovers:")
+            for date, signal_type, days_ago in data['crossovers']:
+                color = green if signal_type == 'BULLISH' else red
+                print(f"    {date}: {color}{signal_type}{reset} ({abs(days_ago)} days ago)")
+        else:
+            print(f"  No crossovers in last 20 days")
+
+    print(f"\n{'='*70}")
+    print("Legend: BULLISH = MACD crossed above Signal (buy signal)")
+    print("        BEARISH = MACD crossed below Signal (sell signal)")
+    print(f"{'='*70}\n")
+
+if __name__ == "__main__":
+    main()

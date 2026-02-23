@@ -31,7 +31,7 @@ if echo "$cmd" | grep -qE "rm\s+(-[a-zA-Z]*f[a-zA-Z]*\s+|.*--force)" ; then
       block "⛔ Destructive rm on system path blocked: $cmd\n\nThis targets a system-critical location. Ask Q for explicit permission."
     fi
     # Catch broad rm -rf on non-obvious targets
-    block "⛔ Destructive rm blocked: $cmd\n\nIf this is a project build/cache directory, add it to the whitelist in destructive-command-guard.sh.\n\nAsk Q for explicit permission to proceed."
+    block "⛔ Destructive rm blocked: $cmd\n\nUse 'trash file1 file2' for recoverable deletion via macOS Trash.\nIf this is a project build/cache directory, add it to the whitelist in destructive-command-guard.sh.\n\nAsk Q for explicit permission to proceed."
   fi
 fi
 

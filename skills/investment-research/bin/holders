@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Institutional and major holders. Usage: holders [TICKER]"""
+import sys
+import yfinance as yf
+import pandas as pd
+
+def format_shares(val):
+    """Format share counts."""
+    if val is None or pd.isna(val):
+        return "N/A"
+    if abs(val) >= 1e9:
+        return f"{val/1e9:.2f}B"
+    if abs(val) >= 1e6:
+        return f"{val/1e6:.1f}M"
+    if abs(val) >= 1e3:
+        return f"{val/1e3:.0f}K"
+    return f"{val:,.0f}"
+
+def format_pct(val):
+    """Format percentage."""
+    if val is None or pd.isna(val):
+        return "N/A"
+    return f"{val*100:.2f}%"
+
+def get_holder_data(sym):
+    """Get institutional holder data."""
+    try:
+        t = yf.Ticker(sym)
+        info = t.info
+
+        # Major holders breakdown
+        major = t.major_holders
+        major_dict = {}
+        if major is not None and len(major) > 0:
+            # Handle both old format (Value, Description) and new format (index=Breakdown, Value)
+            if 'Value' in major.columns:
+                # New format: index is breakdown name, Value column has the data
+                for idx, row in major.iterrows():
+                    major_dict[idx] = row['Value']
+            else:
+                # Old format: two columns
+                for _, row in major.iterrows():
+                    major_dict[row.iloc[1]] = row.iloc[0]
+
+        # Top institutional holders
+        inst = t.institutional_holders
+        inst_list = []
+        if inst is not None and len(inst) > 0:
+            for _, row in inst.head(10).iterrows():
+                # Handle both old ('% Out') and new ('pctHeld') column names
+                pct = row.get('pctHeld', row.get('% Out', 0))
+                inst_list.append({
+                    'holder': row.get('Holder', 'Unknown'),
+                    'shares': row.get('Shares', 0),
+                    'value': row.get('Value', 0),
+                    'pct_out': pct,
+                })
+
+        return {
+            'name': info.get('shortName', sym),
+            'price': t.fast_info.last_price,
+            'market_cap': info.get('marketCap'),
+            'major': major_dict,
+            'institutions': inst_list,
+        }, None
+
+    except Exception as e:
+        return None, str(e)
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: holders SYMBOL [SYMBOL ...]")
+        print("Show institutional and major holders")
+        sys.exit(1)
+
+    symbols = [s.upper() for s in sys.argv[1:]]
+    reset = "\033[0m"
+    cyan = "\033[36m"
+    yellow = "\033[33m"
+    green = "\033[32m"
+
+    print(f"\n{'='*70}")
+    print(f"🏛️  INSTITUTIONAL OWNERSHIP")
+    print(f"{'='*70}")
+
+    for sym in symbols:
+        data, error = get_holder_data(sym)
+
+        if error:
+            print(f"\n{sym}: Error - {error}")
+            continue
+
+        print(f"\n{cyan}{sym}{reset} - {data['name']} @ ${data['price']:.2f}")
+
+        # Major holders summary
+        if data['major']:
+            print(f"\n  Ownership Breakdown:")
+            for desc, val in data['major'].items():
+                desc_lower = desc.lower()
+                # Check 'count' first since 'institutionscount' also contains 'institution'
+                if 'count' in desc_lower:
+                    print(f"    # Institutions: {int(val):,}")
+                elif 'insider' in desc_lower:
+                    pct = f"{val*100:.2f}%" if isinstance(val, float) and val < 1 else val
+                    print(f"    Insiders:      {pct}")
+                elif 'institutionsfloat' in desc_lower or 'float' in desc_lower:
+                    pct = f"{val*100:.2f}%" if isinstance(val, float) and val < 1 else val
+                    print(f"    Inst. Float:   {pct}")
+                elif 'institution' in desc_lower:
+                    pct = f"{val*100:.2f}%" if isinstance(val, float) and val < 1 else val
+                    print(f"    Institutions:  {pct}")
+
+        # Top institutions
+        if data['institutions']:
+            print(f"\n  Top Institutional Holders:")
+            print(f"  {'Holder':<35} {'Shares':>12} {'% Held':>10}")
+            print(f"  {'-'*35} {'-'*12} {'-'*10}")
+
+            for inst in data['institutions']:
+                holder = inst['holder'][:35] if inst['holder'] else 'Unknown'
+                shares = format_shares(inst['shares'])
+                pct = format_pct(inst['pct_out'])
+                print(f"  {holder:<35} {shares:>12} {pct:>10}")
+        else:
+            print(f"  {yellow}No institutional holder data available{reset}")
+
+    print(f"\n{'='*70}")
+    print("High institutional ownership = validation from professional investors")
+    print("Watch for changes in holdings quarter-over-quarter (13F filings)")
+    print(f"{'='*70}\n")
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Screen multiple stocks for investment research. Usage: screen [TICKER1] [TICKER2] [TICKER3]"""
+import sys
+import yfinance as yf
+
+def fmt_pct(val):
+    if val is None:
+        return "N/A"
+    return f"{val:+.1f}%"
+
+def fmt_num(val, prefix="", decimals=1):
+    if val is None:
+        return "N/A"
+    if abs(val) >= 1e12:
+        return f"{prefix}{val/1e12:.{decimals}f}T"
+    if abs(val) >= 1e9:
+        return f"{prefix}{val/1e9:.{decimals}f}B"
+    if abs(val) >= 1e6:
+        return f"{prefix}{val/1e6:.{decimals}f}M"
+    return f"{prefix}{val:,.{decimals}f}"
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: screen SYMBOL [SYMBOL ...]")
+        print("Quick investment screen for multiple stocks")
+        sys.exit(1)
+
+    symbols = [s.upper() for s in sys.argv[1:]]
+
+    # Header
+    print(f"\n{'Symbol':<7} {'Price':>10} {'Chg%':>8} {'Off High':>9} {'Mkt Cap':>9} {'P/E':>7} {'Fwd P/E':>8} {'GM%':>6} {'FCF':>8} {'Target':>10}")
+    print("=" * 105)
+
+    for sym in symbols:
+        try:
+            t = yf.Ticker(sym)
+            info = t.info
+            fast = t.fast_info
+
+            price = fast.last_price
+            prev_close = fast.previous_close
+            change_pct = ((price - prev_close) / prev_close) * 100
+
+            # Distance from 52-week high
+            high_52w = fast.year_high
+            off_high = ((price - high_52w) / high_52w) * 100
+
+            market_cap = info.get('marketCap')
+            pe = info.get('trailingPE')
+            fwd_pe = info.get('forwardPE')
+            gross_margin = info.get('grossMargins')
+            fcf = info.get('freeCashflow')
+            target = info.get('targetMeanPrice')
+
+            # Format gross margin
+            gm_str = f"{gross_margin*100:.0f}%" if gross_margin else "N/A"
+
+            # Format P/E
+            pe_str = f"{pe:.1f}" if pe else "N/A"
+            fwd_pe_str = f"{fwd_pe:.1f}" if fwd_pe else "N/A"
+
+            # Format target with upside
+            if target and price:
+                upside = ((target - price) / price) * 100
+                target_str = f"${target:.0f} ({upside:+.0f}%)"
+            else:
+                target_str = "N/A"
+
+            # Color for change
+            color = "\033[32m" if change_pct >= 0 else "\033[31m"
+            reset = "\033[0m"
+
+            # Color for off-high (red if >30% down = potential opportunity)
+            off_color = "\033[33m" if off_high <= -30 else ""
+
+            print(f"{sym:<7} ${price:>9.2f} {color}{change_pct:>+7.1f}%{reset} {off_color}{off_high:>+8.1f}%{reset if off_color else ''} {fmt_num(market_cap):>9} {pe_str:>7} {fwd_pe_str:>8} {gm_str:>6} {fmt_num(fcf):>8} {target_str:>10}")
+
+        except Exception as e:
+            print(f"{sym:<7} ERROR: {e}")
+
+    print()
+
+if __name__ == "__main__":
+    main()

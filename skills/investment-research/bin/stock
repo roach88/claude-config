@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Detailed stock info CLI. Usage: stock [TICKER]"""
+import sys
+import yfinance as yf
+
+def fmt(val, prefix="", suffix="", decimals=2):
+    if val is None:
+        return "N/A"
+    if isinstance(val, (int, float)):
+        if abs(val) >= 1e12:
+            return f"{prefix}{val/1e12:.{decimals}f}T{suffix}"
+        if abs(val) >= 1e9:
+            return f"{prefix}{val/1e9:.{decimals}f}B{suffix}"
+        if abs(val) >= 1e6:
+            return f"{prefix}{val/1e6:.{decimals}f}M{suffix}"
+        return f"{prefix}{val:,.{decimals}f}{suffix}"
+    return str(val)
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: stock SYMBOL")
+        print("Example: stock [TICKER]")
+        sys.exit(1)
+
+    sym = sys.argv[1].upper()
+    t = yf.Ticker(sym)
+
+    try:
+        info = t.info
+        fast = t.fast_info
+    except Exception as e:
+        print(f"Error fetching {sym}: {e}")
+        sys.exit(1)
+
+    name = info.get('shortName', info.get('longName', sym))
+    price = fast.last_price
+    prev_close = fast.previous_close
+    change = price - prev_close
+    change_pct = (change / prev_close) * 100
+
+    arrow = "▲" if change >= 0 else "▼"
+    color = "\033[32m" if change >= 0 else "\033[31m"
+    reset = "\033[0m"
+
+    print(f"\n{name} ({sym})")
+    print("=" * 50)
+    print(f"Price:        ${price:.2f}  {color}{arrow} {change:+.2f} ({change_pct:+.2f}%){reset}")
+    print(f"Day Range:    ${fast.day_low:.2f} - ${fast.day_high:.2f}")
+    print(f"52W Range:    ${fast.year_low:.2f} - ${fast.year_high:.2f}")
+    print(f"Volume:       {fmt(fast.last_volume)}")
+    print()
+    print(f"Market Cap:   {fmt(info.get('marketCap'), '$')}")
+    print(f"P/E Ratio:    {fmt(info.get('trailingPE'))}")
+    print(f"Fwd P/E:      {fmt(info.get('forwardPE'))}")
+    print(f"EPS (TTM):    {fmt(info.get('trailingEps'), '$')}")
+    print(f"Div Yield:    {fmt(info.get('dividendYield', 0) * 100 if info.get('dividendYield') else None, suffix='%')}")
+    print()
+    print(f"Revenue:      {fmt(info.get('totalRevenue'), '$')}")
+    print(f"Gross Margin: {fmt(info.get('grossMargins', 0) * 100 if info.get('grossMargins') else None, suffix='%')}")
+    print(f"Profit Margin:{fmt(info.get('profitMargins', 0) * 100 if info.get('profitMargins') else None, suffix='%')}")
+    print(f"FCF:          {fmt(info.get('freeCashflow'), '$')}")
+    print()
+
+    # Analyst recommendations
+    target = info.get('targetMeanPrice')
+    if target:
+        upside = ((target - price) / price) * 100
+        print(f"Analyst Target: ${target:.2f} ({upside:+.1f}% upside)")
+
+    rec = info.get('recommendationKey')
+    if rec:
+        print(f"Recommendation: {rec.upper()}")
+    print()
+
+if __name__ == "__main__":
+    main()

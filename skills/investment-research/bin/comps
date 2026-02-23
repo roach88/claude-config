@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Compare multiple stocks side-by-side. Usage: comps [TICKER1] [TICKER2] [TICKER3]"""
+import sys
+import yfinance as yf
+
+def fmt(val, prefix="", suffix="", decimals=1):
+    if val is None:
+        return "N/A"
+    if isinstance(val, (int, float)):
+        if abs(val) >= 1e12:
+            return f"{prefix}{val/1e12:.{decimals}f}T{suffix}"
+        if abs(val) >= 1e9:
+            return f"{prefix}{val/1e9:.{decimals}f}B{suffix}"
+        if abs(val) >= 1e6:
+            return f"{prefix}{val/1e6:.{decimals}f}M{suffix}"
+        return f"{prefix}{val:,.{decimals}f}{suffix}"
+    return str(val)
+
+def get_data(sym):
+    """Fetch all relevant data for a symbol."""
+    t = yf.Ticker(sym)
+    info = t.info
+    fast = t.fast_info
+
+    price = fast.last_price
+    market_cap = info.get('marketCap')
+    total_debt = info.get('totalDebt', 0) or 0
+    cash = info.get('totalCash', 0) or 0
+    ev = market_cap + total_debt - cash if market_cap else None
+
+    revenue = info.get('totalRevenue')
+    fcf = info.get('freeCashflow')
+    fcf_margin = (fcf / revenue * 100) if fcf and revenue else None
+
+    return {
+        'name': info.get('shortName', sym)[:20],
+        'price': price,
+        'market_cap': market_cap,
+        'ev': ev,
+        'revenue': revenue,
+        'rev_growth': info.get('revenueGrowth'),
+        'gross_margin': info.get('grossMargins'),
+        'op_margin': info.get('operatingMargins'),
+        'fcf': fcf,
+        'fcf_margin': fcf_margin,
+        'pe': info.get('trailingPE'),
+        'fwd_pe': info.get('forwardPE'),
+        'ev_rev': ev / revenue if ev and revenue else None,
+        'ev_fcf': ev / fcf if ev and fcf else None,
+        'off_high': ((price - fast.year_high) / fast.year_high * 100) if fast.year_high else None,
+        'target': info.get('targetMeanPrice'),
+        'target_upside': ((info.get('targetMeanPrice', 0) - price) / price * 100) if info.get('targetMeanPrice') and price else None,
+    }
+
+def print_row(label, data_dict, key, fmt_func=None, highlight_best=None):
+    """Print a comparison row."""
+    values = [d.get(key) for d in data_dict.values()]
+
+    # Find best value for highlighting
+    best_idx = None
+    if highlight_best and any(v is not None for v in values):
+        valid = [(i, v) for i, v in enumerate(values) if v is not None]
+        if valid:
+            if highlight_best == 'max':
+                best_idx = max(valid, key=lambda x: x[1])[0]
+            elif highlight_best == 'min':
+                best_idx = min(valid, key=lambda x: x[1])[0]
+
+    row = f"{label:<20}"
+    for i, (sym, data) in enumerate(data_dict.items()):
+        val = data.get(key)
+        if fmt_func:
+            formatted = fmt_func(val)
+        elif val is None:
+            formatted = "N/A"
+        else:
+            formatted = str(val)
+
+        if i == best_idx:
+            formatted = f"\033[32m{formatted}\033[0m"  # Green for best
+
+        row += f" {formatted:>15}"
+
+    print(row)
+
+def main():
+    if len(sys.argv) < 3:
+        print("Usage: comps SYMBOL1 SYMBOL2 [SYMBOL3 ...]")
+        print("Side-by-side comparison of multiple stocks")
+        sys.exit(1)
+
+    symbols = [s.upper() for s in sys.argv[1:]]
+
+    print(f"\nFetching data for {', '.join(symbols)}...")
+
+    data = {}
+    for sym in symbols:
+        try:
+            data[sym] = get_data(sym)
+        except Exception as e:
+            print(f"Error fetching {sym}: {e}")
+            continue
+
+    if len(data) < 2:
+        print("Need at least 2 valid symbols to compare")
+        sys.exit(1)
+
+    # Header
+    print(f"\n{'='*80}")
+    header = f"{'METRIC':<20}"
+    for sym in data.keys():
+        header += f" {sym:>15}"
+    print(header)
+    print(f"{'='*80}")
+
+    # Company names
+    print_row("Company", data, 'name')
+    print("-" * 80)
+
+    # Valuation
+    print("\n📊 VALUATION")
+    print_row("Price", data, 'price', lambda v: f"${v:.2f}" if v else "N/A")
+    print_row("Market Cap", data, 'market_cap', lambda v: fmt(v, '$'))
+    print_row("Enterprise Value", data, 'ev', lambda v: fmt(v, '$'))
+    print_row("Off 52W High", data, 'off_high', lambda v: f"{v:.1f}%" if v else "N/A", 'min')
+    print_row("P/E (TTM)", data, 'pe', lambda v: f"{v:.1f}x" if v else "N/A", 'min')
+    print_row("P/E (Fwd)", data, 'fwd_pe', lambda v: f"{v:.1f}x" if v else "N/A", 'min')
+    print_row("EV/Revenue", data, 'ev_rev', lambda v: f"{v:.1f}x" if v else "N/A", 'min')
+    print_row("EV/FCF", data, 'ev_fcf', lambda v: f"{v:.1f}x" if v else "N/A", 'min')
+
+    # Growth & Profitability
+    print("\n📈 GROWTH & MARGINS")
+    print_row("Revenue", data, 'revenue', lambda v: fmt(v, '$'))
+    print_row("Revenue Growth", data, 'rev_growth', lambda v: f"{v*100:.1f}%" if v else "N/A", 'max')
+    print_row("Gross Margin", data, 'gross_margin', lambda v: f"{v*100:.1f}%" if v else "N/A", 'max')
+    print_row("Operating Margin", data, 'op_margin', lambda v: f"{v*100:.1f}%" if v else "N/A", 'max')
+    print_row("FCF", data, 'fcf', lambda v: fmt(v, '$'))
+    print_row("FCF Margin", data, 'fcf_margin', lambda v: f"{v:.1f}%" if v else "N/A", 'max')
+
+    # Analyst view
+    print("\n🎯 ANALYST VIEW")
+    print_row("Target Price", data, 'target', lambda v: f"${v:.0f}" if v else "N/A")
+    print_row("Target Upside", data, 'target_upside', lambda v: f"{v:+.1f}%" if v else "N/A", 'max')
+
+    print(f"\n{'='*80}")
+    print("Green = best in category\n")
+
+if __name__ == "__main__":
+    main()

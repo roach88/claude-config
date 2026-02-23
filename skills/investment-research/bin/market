@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Market overview CLI. Usage: market"""
+import sys
+import yfinance as yf
+
+INDICES = {
+    "S&P 500": "^GSPC",
+    "Nasdaq": "^IXIC",
+    "Dow": "^DJI",
+    "Russell 2K": "^RUT",
+    "VIX": "^VIX",
+}
+
+SECTORS = {
+    "Tech": "XLK",
+    "Healthcare": "XLV",
+    "Financials": "XLF",
+    "Energy": "XLE",
+    "Consumer": "XLY",
+    "Industrials": "XLI",
+    "Utilities": "XLU",
+    "Real Estate": "XLRE",
+}
+
+def get_quote(sym):
+    try:
+        t = yf.Ticker(sym)
+        info = t.fast_info
+        price = info.last_price
+        change = price - info.previous_close
+        change_pct = (change / info.previous_close) * 100
+        return price, change, change_pct
+    except:
+        return None, None, None
+
+def print_row(name, price, change, change_pct):
+    if price is None:
+        print(f"{name:12} --")
+        return
+
+    arrow = "▲" if change >= 0 else "▼"
+    color = "\033[32m" if change >= 0 else "\033[31m"
+    reset = "\033[0m"
+
+    if price > 1000:
+        print(f"{name:12} {price:>10,.0f}  {color}{arrow} {change_pct:+.2f}%{reset}")
+    else:
+        print(f"{name:12} {price:>10.2f}  {color}{arrow} {change_pct:+.2f}%{reset}")
+
+def main():
+    print("\n📈 MARKET OVERVIEW")
+    print("=" * 40)
+    print("\nIndices:")
+    for name, sym in INDICES.items():
+        price, change, change_pct = get_quote(sym)
+        print_row(name, price, change, change_pct)
+
+    print("\nSectors (ETFs):")
+    for name, sym in SECTORS.items():
+        price, change, change_pct = get_quote(sym)
+        print_row(name, price, change, change_pct)
+
+    # Check if specific symbols requested
+    if len(sys.argv) > 1:
+        print("\nWatchlist:")
+        for sym in sys.argv[1:]:
+            sym = sym.upper()
+            price, change, change_pct = get_quote(sym)
+            print_row(sym, price, change, change_pct)
+
+    print()
+
+if __name__ == "__main__":
+    main()
