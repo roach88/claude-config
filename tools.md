@@ -120,7 +120,7 @@ Complete catalog of available tools, CLIs, skills, hooks, and agents.
 | `env-protection.sh` | Edit\|Write | Protect .env files |
 | `mode-enforcer.sh` | Edit\|Write | Enforce output mode |
 | `dev-server-check.sh` | Bash(dev) | Check dev server |
-| `pre-pr-jiro-check.sh` | Bash(gh pr create) | Gate PRs on Jiro review |
+| `pre-pr-check.sh` | Bash(gh pr create) | Configurable pre-PR gates (review, tests, lint, custom) |
 | `mgrep-enforce.sh` | WebSearch | Block WebSearch, suggest mgrep |
 | `committer-suggest.sh` | Bash(git commit) | Suggest committer CLI |
 

@@ -125,7 +125,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash /Users/tyler/.claude/scripts/pre-pr-jiro-check.sh",
+            "command": "bash /Users/tyler/.claude/scripts/pre-pr-check.sh",
             "timeout": 5
           }
         ]
