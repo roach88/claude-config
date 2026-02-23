@@ -80,12 +80,9 @@ Complete catalog of available tools, CLIs, skills, hooks, and agents.
 ### Domain-Specific
 | Skill | Purpose |
 |-------|---------|
-| `investment-research` | SaaS investment analysis |
-| `morning-watchlist` | Morning stock analysis |
 | `openclaw` | OpenClaw trading system |
 | `scraping-websites` | Firecrawl web scraping |
 | `last30days` | 30-day topic research |
-| `psymon` | ADHD productivity coach |
 | `atomic` | Atomism framework |
 
 ---

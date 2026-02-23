@@ -7,7 +7,7 @@
 | Behavioral protocol | `CLAUDE.md` | 1 |
 | Reasoning rules | `rules/` | 9 |
 | Hook scripts | `scripts/` | 23 |
-| Skills | `skills/` | 22 |
+| Skills | `skills/` | 21 |
 | Agent personas | `agents/` | 2 |
 | Tool catalog | `tools.md` | 1 |
 
@@ -85,7 +85,7 @@ rules/        → Reasoning protocols loaded into context
 **Core workflow:** `mgrep`, `browser`, `mcporter`, `subagent`, `wrap`, `tools-inventory`, `cleanup`, `architecture`
 **Code quality:** `code-quality`, `jiro-automation-layer`, `jiro-python-checklist`, `review-to-disk`
 **Research:** `analyzing-codebases`, `journaling-codebase-decisions`, `last30days`, `scraping-websites`
-**Domain:** `investment-research`, `morning-watchlist`, `openclaw`, `atomic`, `psymon`
+**Domain:** `openclaw`, `atomic`, `last30days`, `scraping-websites`
 **Docs:** `add-docs`, `generate-api-docs`
 
 ## Agents (`agents/`)
