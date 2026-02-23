@@ -2,4 +2,4 @@
 *.bak
 __pycache__/
 *.pyc
-skills/last30days
+.pytest_cache/
