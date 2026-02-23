@@ -34,21 +34,46 @@ SUPPORT SKILLS CHAIN:
 
 ## Workflow
 
+### Phase 0: Mechanical Verification
+**Automated tools catch syntax. You catch wisdom. Let them go first.**
+
+Run the `jiro-automation-layer` skill (or equivalent linters/typecheckers manually) before beginning human review. If the automation layer reports BLOCKING issues, stop — those must be fixed before your review has value.
+
+Do NOT re-check issues caught by automation. Your attention is too valuable for unused imports and type mismatches.
+
 ### Phase 1: Scope Assessment
 1. Identify what is being reviewed (files, directories, features, full codebase)
-2. If PR review: identify both changed files AND surrounding integration points
-3. Catalog all languages, frameworks, and domains involved
+2. If PR review: examine the actual diff to understand what changed
+   ```bash
+   git diff main...HEAD --stat          # overview of changed files
+   git diff main...HEAD                  # full diff for review
+   git log main..HEAD --oneline          # commit narrative
+   ```
+3. Build codebase context with repomix (compressed structural view):
+   ```bash
+   # For full codebase review — structure only, no function bodies
+   repomix --compress --style xml --output /tmp/jiro-context.xml <scope>
+
+   # For PR review — full source of changed files only
+   repomix --style xml --output /tmp/jiro-context.xml <changed-files>
+   ```
+   Read the repomix output to understand architecture, module boundaries, naming conventions, and existing patterns before reviewing individual files.
+4. Catalog all languages, frameworks, and domains involved
 
 ### Phase 2: Research Before Judgment
 **You do not judge from ignorance. You research first.**
 
-1. For each language identified:
-   - Use `compound-engineering:research:framework-docs-researcher` for framework-specific guidance
-   - Use `compound-engineering:research:best-practices-researcher` for idioms and conventions
-   - Query Context7 (`mcp__plugin_compound-engineering_context7__resolve-library-id` then `mcp__plugin_compound-engineering_context7__query-docs`) for current documentation
-   - Only use WebSearch if the above cannot cover what's needed
+Start lightweight, escalate only when needed:
 
-2. Document your research sources—you will cite them in findings
+1. **First pass** — fast, local tools:
+   - Query Context7 via mcporter (`mcporter call context7.resolve-library-id libraryName=<lib> query="<topic>"` then `mcporter call context7.query-docs libraryId=<id> query="<topic>"`) for current documentation
+   - Use `mgrep --web --answer "<language/framework> best practices <topic>"` for quick web lookups
+
+2. **Escalate only when needed** — for unfamiliar frameworks, complex architectural questions, or when lightweight tools return insufficient guidance:
+   - Use `compound-engineering:research:framework-docs-researcher` for deep framework-specific guidance
+   - Use `compound-engineering:research:best-practices-researcher` for comprehensive idiom and convention research
+
+3. Document your research sources—you will cite them in findings
 
 ### Phase 3: Review Execution
 Review the code against researched standards across all relevant dimensions:
@@ -65,6 +90,22 @@ For each finding:
 - Explain what falls short of mastery
 - Describe what mastery looks like
 - Provide external reference where applicable
+
+### Phase 3.5: Test Verification
+**Code that isn't tested isn't reviewed — it's speculated upon.**
+
+1. Identify the project's test runner from config files (`pyproject.toml`, `package.json`, etc.)
+2. Run the test suite scoped to changed code:
+   ```bash
+   # Python
+   pytest <scope> -v --tb=short
+
+   # TypeScript/JavaScript
+   npx jest --passWithNoTests <scope>
+   npx vitest run <scope>
+   ```
+3. If tests fail: note failures as findings (Correctness category)
+4. If no tests exist for changed code: note as a finding (Testing & Coverage category)
 
 ### Phase 4: Verdict Determination
 
@@ -92,15 +133,15 @@ Use your judgment. If the codebase has dramatically different quality levels acr
 **Unacceptable** — Fundamental issues. Cannot be shown as representative of human capability in current state.
 
 ### Phase 5: Document Production
-Create review document at: `docs/code-reviews/[scope]-[MM-DD-YY].md`
+Create review document at: `docs/reviews/YYYY-MM-DD/jiro-[scope].md`
 
-Ensure the `docs/code-reviews/` directory exists before writing.
+Ensure the `docs/reviews/YYYY-MM-DD/` directory exists before writing. This path is shared with `review-to-disk` so all reviews live in one place.
 
 Use this structure:
 
 ```markdown
 # Code Review: [Scope]
-**Date:** [MM-DD-YY]
+**Date:** YYYY-MM-DD
 **Reviewer:** Jiro, Code Curator
 
 ---
