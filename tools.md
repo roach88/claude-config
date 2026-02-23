@@ -140,12 +140,12 @@ Complete catalog of available tools, CLIs, skills, hooks, and agents.
 | Hook | Purpose |
 |------|---------|
 | `final-quality-gate.sh` | Quality checks |
-| `enforce-claude-md.sh` | Enforce CLAUDE.md updates |
 | `compound-reminder.sh` | Remind about compound docs |
 
 ### SessionEnd
 | Hook | Purpose |
 |------|---------|
+| `enforce-claude-md.sh` | Enforce CLAUDE.md updates |
 | `session-end-eval.sh` | Session evaluation |
 | `mgrep-watch-stop.sh` | Stop mgrep watcher |
 | `tmux-cleanup-warning.sh` | Warn about orphaned tmux sessions |

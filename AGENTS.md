@@ -73,8 +73,8 @@ rules/        → Reasoning protocols loaded into context
 | `mgrep-watch-start.sh` | SessionStart | Starts mgrep watcher |
 | `config-sync-check.sh` | SessionStart | Checks config freshness |
 | `final-quality-gate.sh` | Stop | Quality checks |
-| `enforce-claude-md.sh` | Stop | Enforces CLAUDE.md updates |
 | `compound-reminder.sh` | Stop | Reminds about compound docs |
+| `enforce-claude-md.sh` | SessionEnd | Enforces CLAUDE.md updates |
 | `session-end-eval.sh` | SessionEnd | Session evaluation |
 | `mgrep-watch-stop.sh` | SessionEnd | Stops mgrep watcher |
 | `tmux-cleanup-warning.sh` | SessionEnd | Warns about orphaned tmux |

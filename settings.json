@@ -205,11 +205,6 @@
           },
           {
             "type": "command",
-            "command": "bash /Users/tyler/.claude/scripts/enforce-claude-md.sh",
-            "timeout": 15
-          },
-          {
-            "type": "command",
             "command": "bash /Users/tyler/.claude/scripts/compound-reminder.sh",
             "timeout": 5
           }
@@ -217,6 +212,16 @@
       }
     ],
     "SessionEnd": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/tyler/.claude/scripts/enforce-claude-md.sh",
+            "timeout": 15
+          }
+        ]
+      },
       {
         "matcher": "*",
         "hooks": [
